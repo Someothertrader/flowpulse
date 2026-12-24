@@ -516,16 +516,18 @@ def compute_breadth_item(bars):
     rvol = (last["volume"] / avg_vol) if avg_vol > 0 else 1.0
     e50 = last_ema(closes, 50)
     e200 = last_ema(closes, 200)
-    high_252 = max(b["high"] for b in bars[-252:])
-    low_252 = min(b["low"] for b in bars[-252:])
+    # Strict true 52-week breakout highs/lows (vs prior 251 sessions, matching Deepvue's definition)
+    prior_window = bars[-252:-1] if len(bars) >= 2 else bars[-252:]
+    high_252 = max(b["high"] for b in prior_window)
+    low_252 = min(b["low"] for b in prior_window)
     return {
         "chg_1d": chg_1d,
         "chg_open": chg_open,
         "rvol": rvol,
         "above_50": bool(e50 and last["close"] >= e50),
         "above_200": bool(e200 and last["close"] >= e200),
-        "near_nh": last["high"] >= high_252 * 0.992,
-        "near_nl": last["low"] <= low_252 * 1.008,
+        "near_nh": last["high"] > high_252,
+        "near_nl": last["low"] < low_252,
     }
 
 

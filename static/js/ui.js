@@ -63,14 +63,38 @@ export function ringSvg(pct) {
   `;
 }
 
-export function ratioRow({ id, label, left, right, pct, leftLbl = 'Up', rightLbl = 'Down', info = '', expanded = false }) {
+function renderSampleChips(sample) {
+  if (!sample) return '';
+  const row = (lbl, list, isPos) => {
+    const chips = (list || []).length
+      ? list
+          .map(
+            (s) =>
+              `<button class="holding-chip" style="padding:2px 7px;font-size:10.5px" data-open-chart="${esc(s.symbol)}" title="Open ${esc(s.symbol)} chart">
+                <span class="h-sym">${esc(s.symbol)}</span>
+                <span class="num ${isPos ? 'pos' : 'neg'}">${s.val >= 0 ? '+' : ''}${Number(s.val).toFixed(1)}%</span>
+              </button>`
+          )
+          .join('')
+      : `<span class="section-sub" style="font-size:10.5px">None</span>`;
+    return `
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span style="font-size:10px;font-weight:600;color:var(--text-dim);min-width:86px">${esc(lbl)}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">${chips}</div>
+      </div>
+    `;
+  };
+  return `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">${row(sample.pos_lbl, sample.pos, true)}${row(sample.neg_lbl, sample.neg, false)}</div>`;
+}
+
+export function ratioRow({ id, label, left, right, pct, leftLbl = 'Up', rightLbl = 'Down', info = '', sample = null, expanded = false }) {
   const p = Math.max(0, Math.min(100, Number(pct ?? 50)));
   const cls = p >= 55 ? 'ok' : p <= 45 ? 'bad' : '';
   const txtCls = p >= 55 ? 'pos' : p <= 45 ? 'neg' : '';
   const clickable = Boolean(id && info);
   return `
     <div class="ratio-wrap ${expanded ? 'open' : ''}">
-      <div class="ratio-item ${clickable ? 'clickable' : ''}" ${clickable ? `data-breadth-info="${esc(id)}" title="Tap for explanation"` : ''}>
+      <div class="ratio-item ${clickable ? 'clickable' : ''}" ${clickable ? `data-breadth-info="${esc(id)}" title="Tap for explanation & top 5 stocks"` : ''}>
         <div>
           <div class="ratio-name">${esc(label)}${clickable ? ' <span class="info-dot">i</span>' : ''}</div>
           <div class="ratio-sub">${Number(left || 0).toLocaleString()} ${esc(leftLbl)} / ${Number(right || 0).toLocaleString()} ${esc(rightLbl)}</div>
@@ -81,7 +105,7 @@ export function ratioRow({ id, label, left, right, pct, leftLbl = 'Up', rightLbl
         </div>
         <div class="ratio-num ${txtCls}">${p}%</div>
       </div>
-      ${clickable && expanded ? `<div class="breadth-explain">${esc(info)}</div>` : ''}
+      ${clickable && expanded ? `<div class="breadth-explain"><div>${esc(info)}</div>${renderSampleChips(sample)}</div>` : ''}
     </div>
   `;
 }

@@ -32,7 +32,7 @@ export function renderCatalystsView(data, state) {
                   <div class="cat-item-top">
                     <div class="inline-row" style="justify-content:flex-start;gap:6px">
                       ${impactPill(it.impact)}
-                      ${(it.detail || '').includes('INFLATION') || /cpi|pce|ppi|inflation/i.test(it.title || '') ? '<span class="imp-pill imp-high" style="background:rgba(239,68,68,0.22);color:#fca5a5">INFLATION</span>' : ''}
+                      ${(it.detail || '').includes('INFLATION') || /cpi|pce|ppi|inflation/i.test(it.title || '') ? '<span class="imp-pill imp-high" style="background:rgba(212,106,112,0.18);color:#f0b0b4">INFLATION</span>' : ''}
                       ${kindTag(it.kind)}
                     </div>
                     <span class="cat-time num">${esc(it.time_et || 'TBD')}</span>

@@ -63,21 +63,25 @@ export function ringSvg(pct) {
   `;
 }
 
-export function ratioRow({ label, left, right, pct, leftLbl = 'Up', rightLbl = 'Down' }) {
+export function ratioRow({ id, label, left, right, pct, leftLbl = 'Up', rightLbl = 'Down', info = '', expanded = false }) {
   const p = Math.max(0, Math.min(100, Number(pct ?? 50)));
   const cls = p >= 55 ? 'ok' : p <= 45 ? 'bad' : '';
   const txtCls = p >= 55 ? 'pos' : p <= 45 ? 'neg' : '';
+  const clickable = Boolean(id && info);
   return `
-    <div class="ratio-item">
-      <div>
-        <div class="ratio-name">${esc(label)}</div>
-        <div class="ratio-sub">${Number(left || 0).toLocaleString()} ${esc(leftLbl)} / ${Number(right || 0).toLocaleString()} ${esc(rightLbl)}</div>
+    <div class="ratio-wrap ${expanded ? 'open' : ''}">
+      <div class="ratio-item ${clickable ? 'clickable' : ''}" ${clickable ? `data-breadth-info="${esc(id)}" title="Tap for explanation"` : ''}>
+        <div>
+          <div class="ratio-name">${esc(label)}${clickable ? ' <span class="info-dot">i</span>' : ''}</div>
+          <div class="ratio-sub">${Number(left || 0).toLocaleString()} ${esc(leftLbl)} / ${Number(right || 0).toLocaleString()} ${esc(rightLbl)}</div>
+        </div>
+        <div class="ratio-track">
+          <div class="ratio-fill ${cls}" style="width:${p}%"></div>
+          <div class="ratio-mid-tick"></div>
+        </div>
+        <div class="ratio-num ${txtCls}">${p}%</div>
       </div>
-      <div class="ratio-track">
-        <div class="ratio-fill ${cls}" style="width:${p}%"></div>
-        <div class="ratio-mid-tick"></div>
-      </div>
-      <div class="ratio-num ${txtCls}">${p}%</div>
+      ${clickable && expanded ? `<div class="breadth-explain">${esc(info)}</div>` : ''}
     </div>
   `;
 }

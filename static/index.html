@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <title>FlowPulse — Market Flow &amp; Regime</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand">
+            <span class="brand-mark">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 15l4-5 4 3 5-7 5 6" />
+              </svg>
+            </span>
+            <span class="brand-name">FlowPulse</span>
+          </div>
+          <span class="header-chip" id="headerModeChip">Demo</span>
+        </div>
+
+        <nav class="top-nav" id="topNav" aria-label="Primary"></nav>
+
+        <div class="topbar-actions">
+          <button class="auto-chip" id="autoRefreshBtn" title="Toggle 15-minute auto-refresh">Auto 15m: Off</button>
+          <button class="icon-btn" id="toggleSnowBtn" title="Toggle ambient snow">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07L19.07 4.93"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="openMoversBtn" title="Daily Movers & DailyStats">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19h16M7 15l3-4 4 3 4-6" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="openSyncBtn" title="Sync TradingView / Deepvue CSV">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="openAlertsBtn" title="Live Alerts">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span class="notif-dot" id="alertDot" hidden></span>
+          </button>
+          <button class="btn-primary sm" id="refreshBtn">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="view-container">
+      <div class="view-heading">
+        <h1 class="page-title" id="pageTitle">Market Pulse</h1>
+        <p class="page-subtitle" id="pageSubtitle">Daily breadth, EMA participation, and theme leadership.</p>
+      </div>
+      <div id="viewContainer" class="view-stack">
+        <div class="loading-state">Loading FlowPulse…</div>
+      </div>
+    </main>
+
+    <!-- Floating Mobile Bottom Navigation -->
+    <nav class="mobile-dock" id="mobileDock"></nav>
+  </div>
+
+  <!-- Sync Modal -->
+  <div class="modal-backdrop" id="syncModal" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Sync Tickers &amp; Breadth</h2>
+          <p class="modal-sub">No login or password required — paste exported lists directly.</p>
+        </div>
+        <button class="icon-btn" data-close="syncModal">&times;</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="pill-tab active" data-sync-tab="tickers">TradingView / CSV</button>
+        <button class="pill-tab" data-sync-tab="breadth">Breadth Override</button>
+        <button class="pill-tab" data-sync-tab="keys">API Keys (.env)</button>
+        <button class="pill-tab" data-sync-tab="webhook">TV Webhook</button>
+      </div>
+      <div class="modal-body" id="syncModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Chart Drawer -->
+  <div class="drawer-backdrop" id="chartDrawer" hidden>
+    <div class="drawer-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="drawerSymbol">QQQ</h2>
+          <p class="modal-sub" id="drawerSubtitle">DailyStats HUD</p>
+        </div>
+        <button class="icon-btn" data-close="chartDrawer">&times;</button>
+      </div>
+      <div class="hud-strip" id="drawerHud"></div>
+      <div class="tv-embed-wrap" id="tvEmbedWrap"></div>
+    </div>
+  </div>
+
+  <!-- Movers / Alerts Drawer -->
+  <div class="drawer-backdrop" id="moversDrawer" hidden>
+    <div class="drawer-panel wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="moversDrawerTitle">Daily Movers &amp; DailyStats</h2>
+          <p class="modal-sub">Clean daily scan filtered by EMAs &amp; relative volume</p>
+        </div>
+        <button class="icon-btn" data-close="moversDrawer">&times;</button>
+      </div>
+      <div id="moversDrawerBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

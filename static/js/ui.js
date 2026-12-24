@@ -45,7 +45,7 @@ export function sparkSvg(values, isPos = true) {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
-  const stroke = isPos ? '#22c55e' : '#ef4444';
+  const stroke = isPos ? '#4fd1c5' : '#d46a70';
   return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
 }
 
@@ -54,7 +54,7 @@ export function ringSvg(pct) {
   const r = 21;
   const circ = 2 * Math.PI * r;
   const dash = (p / 100) * circ;
-  const color = p >= 50 ? '#22c55e' : '#ef4444';
+  const color = p >= 50 ? '#4fd1c5' : '#d46a70';
   return `
     <svg class="ring-svg" viewBox="0 0 54 54">
       <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4" />

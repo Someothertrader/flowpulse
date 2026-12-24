@@ -120,8 +120,6 @@ THEMATIC_ETFS = [
     {"symbol": "XBI", "tv": "AMEX:XBI", "name": "Biotech", "theme": "Biotech", "thesis": "SPDR S&P Biotech top holdings.", "leaders": ["MRNA", "ALKS", "BIIB", "INSM", "VRTX"], "sector": "XLV"},
     {"symbol": "GNOM", "tv": "NASDAQ:GNOM", "name": "Genomics", "theme": "Genomics", "thesis": "Global X Genomics & Biotech top holdings.", "leaders": ["PRAX", "BMRN", "MRNA", "VRTX", "ILMN"], "sector": "XLV"},
     {"symbol": "GDX", "tv": "AMEX:GDX", "name": "Gold Miners", "theme": "Gold Miners", "thesis": "VanEck Gold Miners top holdings.", "leaders": ["NEM", "AEM", "GOLD", "WPM", "FNV"], "sector": "XLB"},
-    {"symbol": "SOXL", "tv": "AMEX:SOXL", "name": "3x Bull Semis", "theme": "Levered Semis (Bull)", "thesis": "3x daily long NYSE Semiconductor Index top names.", "leaders": ["NVDA", "AVGO", "AMD", "TXN", "TSM"], "sector": "XLK"},
-    {"symbol": "SOXS", "tv": "AMEX:SOXS", "name": "3x Bear Semis", "theme": "Levered Semis (Bear)", "thesis": "3x daily inverse NYSE Semiconductor Index top names.", "leaders": ["NVDA", "AVGO", "AMD", "TXN", "TSM"], "sector": "XLK"},
 ]
 
 # Liquid stock universe backing Top 5 holdings, Breadth, >50/>200 EMA & Options Flow scans

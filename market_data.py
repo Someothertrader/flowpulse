@@ -1257,7 +1257,7 @@ def seed_demo_options_flow_if_empty():
 
 
 def build_options_payload():
-    rows = db.list_options_flow(limit=200)
+    rows = db.list_options_flow(limit=250)
     today = datetime.date.today()
     sweep_count = 0
     split_count = 0

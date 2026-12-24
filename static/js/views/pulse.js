@@ -31,6 +31,26 @@ export function renderPulseView(data, state) {
   const ftd = data.ftd?.primary || {};
   const reg = data.regime || {};
   const b = data.breadth || {};
+  const samples = b.samples || {};
+  const emaSampleHtml = (key) => {
+    const sm = samples[key];
+    if (!sm) return '';
+    const mk = (lbl, list, isPos) => {
+      const chips = (list || []).length
+        ? list
+            .map(
+              (s) =>
+                `<button class="holding-chip" style="padding:2px 7px;font-size:10.5px" data-open-chart="${esc(s.symbol)}" title="Open ${esc(s.symbol)} chart">
+                  <span class="h-sym">${esc(s.symbol)}</span>
+                  <span class="num ${isPos ? 'pos' : 'neg'}">${s.val >= 0 ? '+' : ''}${Number(s.val).toFixed(1)}%</span>
+                </button>`
+            )
+            .join('')
+        : '<span class="section-sub" style="font-size:10.5px">None</span>';
+      return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="font-size:10px;font-weight:600;color:var(--text-dim);min-width:86px">${esc(lbl)}</span><div style="display:flex;gap:5px;flex-wrap:wrap">${chips}</div></div>`;
+    };
+    return `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">${mk(sm.pos_lbl, sm.pos, true)}${mk(sm.neg_lbl, sm.neg, false)}</div>`;
+  };
   const topTheme = (data.hottest_themes || [])[0];
   const topThemeName = topTheme ? `${topTheme.theme_label || topTheme.name} (${fmtPct(topTheme.chg_1d)})` : '—';
 
@@ -121,8 +141,8 @@ export function renderPulseView(data, state) {
             </div>
           </div>
         </div>
-        ${state.openBreadthInfo === 'ema50' ? `<div class="breadth-explain" style="margin-top:8px"><strong>Above 50 EMA (Intermediate Trend):</strong> Percentage of all 503 S&amp;P 500 stocks closing above their 50-day EMA. Under 30% = washed out / early bounce zone; 40–60% = choppy or rotating; 60%+ = healthy swing uptrend.</div>` : ''}
-        ${state.openBreadthInfo === 'ema200' ? `<div class="breadth-explain" style="margin-top:8px"><strong>Above 200 EMA (Long-Term Regime):</strong> Percentage of S&amp;P 500 stocks above their 200-day EMA. Above 60% signals a durable bull market; dropping under 45% warns of broad structural weakness beneath the indexes.</div>` : ''}
+        ${state.openBreadthInfo === 'ema50' ? `<div class="breadth-explain" style="margin-top:8px"><div><strong>Above 50 EMA (Intermediate Trend):</strong> Percentage of all 503 S&amp;P 500 stocks closing above their 50-day EMA. Under 30% = washed out / early bounce zone; 40–60% = choppy or rotating; 60%+ = healthy swing uptrend.</div>${emaSampleHtml('ema50')}</div>` : ''}
+        ${state.openBreadthInfo === 'ema200' ? `<div class="breadth-explain" style="margin-top:8px"><div><strong>Above 200 EMA (Long-Term Regime):</strong> Percentage of S&amp;P 500 stocks above their 200-day EMA. Above 60% signals a durable bull market; dropping under 45% warns of broad structural weakness beneath the indexes.</div>${emaSampleHtml('ema200')}</div>` : ''}
 
         <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin:14px 0 6px">Daily Breadth</div>
         <div class="ratio-ledger">
@@ -134,6 +154,7 @@ export function renderPulseView(data, state) {
             pct: b.adv_pct,
             leftLbl: 'Adv',
             rightLbl: 'Dec',
+            sample: samples.adv,
             expanded: state.openBreadthInfo === 'adv',
             info: 'Counts how many of the 503 S&P 500 stocks closed green vs red today (pure price, 100% accurate). 65%+ = broad buying day; 35% or lower = broad selling. Watch if indexes rise while Adv/Dec lags — that flags narrow mega-cap leadership.',
           })}
@@ -145,6 +166,7 @@ export function renderPulseView(data, state) {
             pct: b.up_open_pct,
             leftLbl: 'Up',
             rightLbl: 'Dn',
+            sample: samples.open,
             expanded: state.openBreadthInfo === 'open',
             info: 'Compares each stock’s closing price to its OWN opening price today (ignores overnight gaps). High % means buyers stepped in intraday; low % means gaps got sold into the close.',
           })}
@@ -156,6 +178,7 @@ export function renderPulseView(data, state) {
             pct: b.up_vol_pct,
             leftLbl: 'Up',
             rightLbl: 'Dn',
+            sample: samples.vol,
             expanded: state.openBreadthInfo === 'vol',
             info: 'Stocks closing green vs red on above-average relative volume (rVol ≥ 1.05x). Shows where real conviction and institutional activity happened today. Note: uses free Alpaca IEX volume, so treat as a directional pulse rather than full consolidated exchange volume.',
           })}
@@ -167,6 +190,7 @@ export function renderPulseView(data, state) {
             pct: b.up_4_pct,
             leftLbl: '+4%',
             rightLbl: '-4%',
+            sample: samples.m4,
             expanded: state.openBreadthInfo === 'm4',
             info: 'Tracks explosive thrust — S&P 500 stocks gaining ≥ +4% vs falling ≤ -4% today (Stockbee-style breadth thrust). Sustained clusters of +4% movers often appear at the start of strong swing rallies.',
           })}
@@ -178,6 +202,7 @@ export function renderPulseView(data, state) {
             pct: b.nh_pct,
             leftLbl: 'High',
             rightLbl: 'Low',
+            sample: samples.nhnl,
             expanded: state.openBreadthInfo === 'nhnl',
             info: 'Strict 52-week breakout count: stocks whose intraday high broke above their prior 251 sessions’ high vs broke below their prior 251 sessions’ low. Scoped to 503 S&P 500 large-caps only — Deepvue scans ~6,000+ US stocks including small-caps, so raw counts will naturally differ.',
           })}

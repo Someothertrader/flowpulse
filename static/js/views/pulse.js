@@ -1,22 +1,23 @@
 import { esc, fmtPct, fmtPrice, getTfField, ratioRow, ringSvg, sparkSvg } from '../ui.js';
 
 export function renderPulseView(data, state) {
-  // 1. Hairline Telemetry Index Ribbon (SPY, QQQ, IWM, ONEQ/IXIC, EWY)
-  const tapeHtml = (data.indices || [])
-    .filter((x) => ['SPY', 'QQQ', 'IWM', 'ONEQ', 'EWY'].includes(x.symbol))
+  // 1. Major ETFs Ribbon — strictly SPY, QQQ, IWM, EWY
+  const order = ['SPY', 'QQQ', 'IWM', 'EWY'];
+  const tapeHtml = order
+    .map((sym) => (data.indices || []).find((x) => x.symbol === sym))
+    .filter(Boolean)
     .map((x) => {
       const pos = x.chg_1d >= 0;
-      const label = x.symbol === 'ONEQ' ? 'IXIC · ONEQ' : x.short;
       const emaTxt = x.above_200 ? (x.above_50 ? '>50/200' : '>200') : '<200';
       return `
         <div class="tape-cell" data-open-chart="${esc(x.symbol)}">
           <div class="tape-top">
-            <span class="tape-sym">${esc(label)}</span>
+            <span class="tape-sym">${esc(x.short)}</span>
             <span class="ema-mini ${x.above_200 ? 'ok' : 'bad'}">${emaTxt}</span>
           </div>
           <div class="tape-mid">
             <div>
-              <div class="tape-price num">${x.symbol === '^IXIC' ? fmtPrice(x.price) : '$' + fmtPrice(x.price)}</div>
+              <div class="tape-price num">$${fmtPrice(x.price)}</div>
               <div class="tape-chg num ${pos ? 'pos' : 'neg'}">${fmtPct(x.chg_1d)}</div>
             </div>
             ${sparkSvg(x.spark, pos)}
@@ -26,14 +27,13 @@ export function renderPulseView(data, state) {
     })
     .join('');
 
-  // 2. Original FlowPulse "Daily Tape Read" Verdict
+  // 2. Daily 2-Minute Pulse Summary
   const ftd = data.ftd?.primary || {};
   const reg = data.regime || {};
   const b = data.breadth || {};
   const topTheme = (data.hottest_themes || [])[0];
   const topThemeName = topTheme ? `${topTheme.theme_label || topTheme.name} (${fmtPct(topTheme.chg_1d)})` : '—';
 
-  // 3. Breadth Source Tag & EMA Rings + Unified Hairline Ratio Ledger (NO Stage Analysis!)
   const breadthSrc =
     b.source === 'imported'
       ? '<span class="src-badge imported">Imported</span>'
@@ -69,7 +69,18 @@ export function renderPulseView(data, state) {
     .join('');
 
   return `
-    <div class="tape-ribbon">${tapeHtml}</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:2px;padding:0 2px;flex-wrap:wrap">
+      <div>
+        <div style="font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:-0.02em;color:var(--text)">Market Pulse</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-top:2px">Daily breadth &middot; EMA check &middot; Market overview</div>
+      </div>
+      <div class="verdict-links">
+        <button class="btn-subtle" data-nav-jump="ftd">FTD Checklist</button>
+        <button class="btn-subtle" data-nav-jump="regime">Macro Regime</button>
+      </div>
+    </div>
+
+    <div class="tape-ribbon" style="grid-template-columns: repeat(4, minmax(0, 1fr))">${tapeHtml}</div>
 
     <div class="verdict-strip">
       <div class="verdict-text">
@@ -79,22 +90,19 @@ export function renderPulseView(data, state) {
         <strong>${esc(reg.stance || 'Neutral')}</strong> (Heat ${reg.inflation?.score ?? '—'}/10) ·
         Leading: <strong>${esc(topThemeName)}</strong>
       </div>
-      <div class="verdict-links">
-        <button class="btn-subtle" data-nav-jump="ftd">FTD Checklist</button>
-        <button class="btn-subtle" data-nav-jump="regime">Macro Regime</button>
-      </div>
     </div>
 
     <div class="pulse-grid">
       <div class="card">
-        <div class="section-header" style="margin-bottom:16px">
+        <div class="section-header" style="margin-bottom:14px">
           <div>
-            <div class="section-title">Participation &amp; Breadth</div>
-            <div class="section-sub">EMA posture, breadth ratios &amp; momentum thrust</div>
+            <div class="section-title">Daily Breadth &amp; EMA Check</div>
+            <div class="section-sub">Clean price-based participation across the S&amp;P 500</div>
           </div>
           ${breadthSrc}
         </div>
 
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px">EMA Check</div>
         <div class="rings-row">
           <div class="ring-card">
             ${ringSvg(b.above_50_pct)}
@@ -114,17 +122,21 @@ export function renderPulseView(data, state) {
           </div>
         </div>
 
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin:14px 0 6px">Daily Breadth</div>
         <div class="ratio-ledger">
-          ${ratioRow({ label: 'New Highs vs Lows', left: b.nh, right: b.nl, pct: b.nh_pct, leftLbl: 'High', rightLbl: 'Low' })}
           ${ratioRow({ label: 'Advance vs Decline', left: b.adv, right: b.dec, pct: b.adv_pct, leftLbl: 'Adv', rightLbl: 'Dec' })}
           ${ratioRow({ label: 'From Open', left: b.up_open, right: b.down_open, pct: b.up_open_pct, leftLbl: 'Up', rightLbl: 'Dn' })}
-          ${ratioRow({ label: 'On Volume', left: b.up_vol, right: b.down_vol, pct: b.up_vol_pct, leftLbl: 'Up', rightLbl: 'Dn' })}
           ${ratioRow({ label: '4% Movers', left: b.up_4, right: b.down_4, pct: b.up_4_pct, leftLbl: '+4%', rightLbl: '-4%' })}
+          ${ratioRow({ label: '52W Highs vs Lows (S&P)', left: b.nh, right: b.nl, pct: b.nh_pct, leftLbl: 'High', rightLbl: 'Low' })}
+        </div>
+        <div class="section-sub" style="margin-top:8px;font-size:10.5px;line-height:1.4">
+          Scoped to <strong>503 S&amp;P 500 stocks</strong> (strict 52W breakout highs/lows). Unlike Deepvue's ~6,000-stock all-US feed, small-caps are excluded here — use <strong>Adv/Dec</strong> &amp; <strong>EMA Check</strong> as your primary breadth read.
         </div>
 
         ${
           (data.breadth_etfs || []).length
-            ? `<div class="ema-breadth-grid" style="margin-top:16px">
+            ? `<div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin:14px 0 8px">Market Overview · Equal Weight</div>
+               <div class="ema-breadth-grid">
                 ${(data.breadth_etfs || [])
                   .map(
                     (be) => `
@@ -147,7 +159,7 @@ export function renderPulseView(data, state) {
         <div class="section-header" style="gap:8px">
           <div>
             <div class="section-title">Theme Rotation</div>
-            <div class="section-sub">Ranked thematic ETFs with 22d trendline</div>
+            <div class="section-sub">Ranked thematic ETFs with 22d trendline (SMH only for semis)</div>
           </div>
           <div class="inline-row" style="gap:6px">
             <div class="seg-group">

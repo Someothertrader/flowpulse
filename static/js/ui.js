@@ -1,0 +1,93 @@
+// Shared formatting & minimal original UI components (B&W + selective signal color)
+
+export function fmtPrice(v) {
+  if (v == null || Number.isNaN(Number(v))) return '—';
+  const n = Number(v);
+  if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return n.toFixed(2);
+}
+
+export function fmtPct(v, showSign = true) {
+  if (v == null || Number.isNaN(Number(v))) return '—';
+  const n = Number(v);
+  const sign = showSign && n > 0 ? '+' : '';
+  return `${sign}${n.toFixed(2)}%`;
+}
+
+export function fmtFlow(v) {
+  if (v == null || Number.isNaN(Number(v))) return '—';
+  const n = Number(v);
+  const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(2)}B`;
+  return `${sign}$${abs.toFixed(0)}M`;
+}
+
+export function esc(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+export function sparkSvg(values, isPos = true) {
+  if (!values || values.length < 2) return '';
+  const w = 62;
+  const h = 24;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(0.0001, max - min);
+  const pts = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * w;
+      const y = h - 2 - ((v - min) / span) * (h - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+  const stroke = isPos ? '#22c55e' : '#ef4444';
+  return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+
+export function ringSvg(pct) {
+  const p = Math.max(0, Math.min(100, Number(pct || 0)));
+  const r = 21;
+  const circ = 2 * Math.PI * r;
+  const dash = (p / 100) * circ;
+  const color = p >= 50 ? '#22c55e' : '#ef4444';
+  return `
+    <svg class="ring-svg" viewBox="0 0 54 54">
+      <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4" />
+      <circle cx="27" cy="27" r="${r}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" />
+    </svg>
+  `;
+}
+
+export function ratioRow({ label, left, right, pct, leftLbl = 'Up', rightLbl = 'Down' }) {
+  const p = Math.max(0, Math.min(100, Number(pct ?? 50)));
+  const cls = p >= 55 ? 'ok' : p <= 45 ? 'bad' : '';
+  const txtCls = p >= 55 ? 'pos' : p <= 45 ? 'neg' : '';
+  return `
+    <div class="ratio-item">
+      <div>
+        <div class="ratio-name">${esc(label)}</div>
+        <div class="ratio-sub">${Number(left || 0).toLocaleString()} ${esc(leftLbl)} / ${Number(right || 0).toLocaleString()} ${esc(rightLbl)}</div>
+      </div>
+      <div class="ratio-track">
+        <div class="ratio-fill ${cls}" style="width:${p}%"></div>
+        <div class="ratio-mid-tick"></div>
+      </div>
+      <div class="ratio-num ${txtCls}">${p}%</div>
+    </div>
+  `;
+}
+
+export function getTfField(tf, type = 'chg') {
+  const map = {
+    '1D': type === 'chg' ? 'chg_1d' : 'flow_1d_m',
+    '1W': type === 'chg' ? 'chg_1w' : 'flow_1w_m',
+    '1M': type === 'chg' ? 'chg_1m' : 'flow_1m_m',
+    'YTD': type === 'chg' ? 'chg_ytd' : 'flow_ytd_m',
+  };
+  return map[tf] || map['1D'];
+}

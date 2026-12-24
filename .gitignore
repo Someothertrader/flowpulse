@@ -1,0 +1,15 @@
+# Secrets — NEVER commit or share!
+.env
+.env.local
+
+# Live SQLite database & logs
+flowpulse.db
+flowpulse.db-shm
+flowpulse.db-wal
+flowpulse.log
+
+# Local backups & OS noise
+*.zip
+__pycache__/
+*.py[cod]
+.DS_Store

@@ -73,8 +73,8 @@ function renderNetFlowChart(symbol, history, liveEntry) {
   const coords = pts.map((_, i) => `${xOf(i).toFixed(1)},${yOf(vals[i]).toFixed(1)}`);
   const linePath = `M ${coords.join(' L ')}`;
   const areaPath = `M ${xOf(0).toFixed(1)},${zeroY.toFixed(1)} L ${coords.join(' L ')} L ${xOf(pts.length - 1).toFixed(1)},${zeroY.toFixed(1)} Z`;
-  const stroke = netPos ? '#22c55e' : '#ef4444';
-  const fill = netPos ? 'rgba(34,197,94,0.14)' : 'rgba(239,68,68,0.14)';
+  const stroke = netPos ? '#4fd1c5' : '#d46a70';
+  const fill = netPos ? 'rgba(79,209,197,0.14)' : 'rgba(212,106,112,0.14)';
   const cP = Number(latest.call_prem || 0);
   const pP = Number(latest.put_prem || 0);
   const cW = Math.round((cP / Math.max(1, cP + pP)) * 100);

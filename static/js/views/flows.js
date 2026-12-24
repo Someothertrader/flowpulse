@@ -69,7 +69,7 @@ function buildFlowList(items, tf, sortDir, showHoldings = false) {
 
 export function renderFlowsView(data, state) {
   const tf = state.flowsTf || '1D';
-  const group = state.flowsGroup || 'both';
+  const group = state.flowsGroup === 'sectors' ? 'sectors' : 'thematics';
   const sortDir = state.flowsSort || 'desc';
   const tfLabel = tf === '1D' ? 'Daily' : tf === '1W' ? 'Weekly' : tf === '1M' ? 'Monthly' : 'YTD';
 
@@ -78,7 +78,6 @@ export function renderFlowsView(data, state) {
     .join('');
 
   const groupButtons = [
-    ['both', 'All'],
     ['thematics', 'Thematic ETFs'],
     ['sectors', 'Sector ETFs'],
   ]
@@ -93,7 +92,7 @@ export function renderFlowsView(data, state) {
     .join('');
 
   const thematicCard =
-    group === 'both' || group === 'thematics'
+    group === 'thematics'
       ? `
         <div class="card">
           <div class="section-header">
@@ -109,7 +108,7 @@ export function renderFlowsView(data, state) {
       : '';
 
   const sectorCard =
-    group === 'both' || group === 'sectors'
+    group === 'sectors'
       ? `
         <div class="card">
           <div class="section-header">

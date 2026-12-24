@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TradingView Chart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #tv_chart_container {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #a1a1aa;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div id="tv_chart_container"></div>
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tvSymbol = params.get('symbol') || 'NASDAQ:QQQ';
+
+    if (typeof window.TradingView !== 'undefined') {
+      new TradingView.widget({
+        autosize: true,
+        symbol: tvSymbol,
+        interval: 'D',
+        timezone: 'America/New_York',
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        toolbar_bg: '#000000',
+        backgroundColor: '#000000',
+        gridColor: 'rgba(255, 255, 255, 0.04)',
+        enable_publishing: false,
+        hide_side_toolbar: true,
+        allow_symbol_change: true,
+        enabled_features: ['pre_post_market_sessions'],
+        container_id: 'tv_chart_container',
+        overrides: {
+          'paneProperties.background': '#000000',
+          'paneProperties.backgroundType': 'solid',
+          'paneProperties.vertGridProperties.color': 'rgba(255, 255, 255, 0.035)',
+          'paneProperties.horzGridProperties.color': 'rgba(255, 255, 255, 0.035)',
+          'mainSeriesProperties.sessionId': 'extended',
+          'mainSeriesProperties.candleStyle.upColor': '#FFFFFF',
+          'mainSeriesProperties.candleStyle.borderUpColor': '#FFFFFF',
+          'mainSeriesProperties.candleStyle.wickUpColor': '#FFFFFF',
+          'mainSeriesProperties.candleStyle.downColor': 'rgba(0, 0, 0, 0)',
+          'mainSeriesProperties.candleStyle.borderDownColor': '#A1A1AA',
+          'mainSeriesProperties.candleStyle.wickDownColor': '#A1A1AA',
+          'mainSeriesProperties.candleStyle.drawBorder': true,
+          'mainSeriesProperties.candleStyle.drawWick': true,
+          'scalesProperties.textColor': '#A1A1AA',
+          'scalesProperties.lineColor': 'rgba(255, 255, 255, 0.08)',
+        },
+        studies: [
+          { id: 'MAExp@tv-basicstudies', version: 60, inputs: { length: 8 } },
+          { id: 'MAExp@tv-basicstudies', version: 60, inputs: { length: 21 } },
+          { id: 'MAExp@tv-basicstudies', version: 60, inputs: { length: 50 } },
+          { id: 'MAExp@tv-basicstudies', version: 60, inputs: { length: 200 } },
+        ],
+        studies_overrides: {
+          'volume.volume.color.1': '#FFFFFF',
+          'volume.volume.color.0': '#52525B',
+          'volume.volume.transparency': 0,
+        },
+      });
+    }
+  </script>
+</body>
+</html>

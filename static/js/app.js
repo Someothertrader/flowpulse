@@ -468,6 +468,14 @@ function bindViewEvents() {
       openChartDrawer(el.dataset.openChart);
     })
   );
+  document.querySelectorAll('[data-breadth-info]').forEach((el) =>
+    el.addEventListener('click', () => {
+      const id = el.dataset.breadthInfo;
+      state.openBreadthInfo = state.openBreadthInfo === id ? null : id;
+      renderView();
+    })
+  );
+
   document.querySelectorAll('[data-pulse-tf]').forEach((el) =>
     el.addEventListener('click', () => {
       state.pulseThemeTf = el.dataset.pulseTf;

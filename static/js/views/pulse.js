@@ -102,35 +102,85 @@ export function renderPulseView(data, state) {
           ${breadthSrc}
         </div>
 
-        <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px">EMA Check</div>
+        <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px">EMA Check <span style="text-transform:none;letter-spacing:0;opacity:0.75">· tap any metric to explain</span></div>
         <div class="rings-row">
-          <div class="ring-card">
+          <div class="ring-card clickable ${state.openBreadthInfo === 'ema50' ? 'open' : ''}" data-breadth-info="ema50" title="Tap for explanation">
             ${ringSvg(b.above_50_pct)}
             <div class="ring-meta">
-              <div class="lbl">Above 50 EMA</div>
+              <div class="lbl">Above 50 EMA <span class="info-dot">i</span></div>
               <div class="val num">${b.above_50_pct}%</div>
               <div class="sub num">${b.above_50_count ?? '—'} of ${b.universe_size ?? '—'}</div>
             </div>
           </div>
-          <div class="ring-card">
+          <div class="ring-card clickable ${state.openBreadthInfo === 'ema200' ? 'open' : ''}" data-breadth-info="ema200" title="Tap for explanation">
             ${ringSvg(b.above_200_pct)}
             <div class="ring-meta">
-              <div class="lbl">Above 200 EMA</div>
+              <div class="lbl">Above 200 EMA <span class="info-dot">i</span></div>
               <div class="val num">${b.above_200_pct}%</div>
               <div class="sub num">${b.above_200_count ?? '—'} of ${b.universe_size ?? '—'}</div>
             </div>
           </div>
         </div>
+        ${state.openBreadthInfo === 'ema50' ? `<div class="breadth-explain" style="margin-top:8px"><strong>Above 50 EMA (Intermediate Trend):</strong> Percentage of all 503 S&amp;P 500 stocks closing above their 50-day EMA. Under 30% = washed out / early bounce zone; 40–60% = choppy or rotating; 60%+ = healthy swing uptrend.</div>` : ''}
+        ${state.openBreadthInfo === 'ema200' ? `<div class="breadth-explain" style="margin-top:8px"><strong>Above 200 EMA (Long-Term Regime):</strong> Percentage of S&amp;P 500 stocks above their 200-day EMA. Above 60% signals a durable bull market; dropping under 45% warns of broad structural weakness beneath the indexes.</div>` : ''}
 
         <div style="font-size:10.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-dim);margin:14px 0 6px">Daily Breadth</div>
         <div class="ratio-ledger">
-          ${ratioRow({ label: 'Advance vs Decline', left: b.adv, right: b.dec, pct: b.adv_pct, leftLbl: 'Adv', rightLbl: 'Dec' })}
-          ${ratioRow({ label: 'From Open', left: b.up_open, right: b.down_open, pct: b.up_open_pct, leftLbl: 'Up', rightLbl: 'Dn' })}
-          ${ratioRow({ label: '4% Movers', left: b.up_4, right: b.down_4, pct: b.up_4_pct, leftLbl: '+4%', rightLbl: '-4%' })}
-          ${ratioRow({ label: '52W Highs vs Lows (S&P)', left: b.nh, right: b.nl, pct: b.nh_pct, leftLbl: 'High', rightLbl: 'Low' })}
-        </div>
-        <div class="section-sub" style="margin-top:8px;font-size:10.5px;line-height:1.4">
-          Scoped to <strong>503 S&amp;P 500 stocks</strong> (strict 52W breakout highs/lows). Unlike Deepvue's ~6,000-stock all-US feed, small-caps are excluded here — use <strong>Adv/Dec</strong> &amp; <strong>EMA Check</strong> as your primary breadth read.
+          ${ratioRow({
+            id: 'adv',
+            label: 'Advance vs Decline',
+            left: b.adv,
+            right: b.dec,
+            pct: b.adv_pct,
+            leftLbl: 'Adv',
+            rightLbl: 'Dec',
+            expanded: state.openBreadthInfo === 'adv',
+            info: 'Counts how many of the 503 S&P 500 stocks closed green vs red today (pure price, 100% accurate). 65%+ = broad buying day; 35% or lower = broad selling. Watch if indexes rise while Adv/Dec lags — that flags narrow mega-cap leadership.',
+          })}
+          ${ratioRow({
+            id: 'open',
+            label: 'From Open',
+            left: b.up_open,
+            right: b.down_open,
+            pct: b.up_open_pct,
+            leftLbl: 'Up',
+            rightLbl: 'Dn',
+            expanded: state.openBreadthInfo === 'open',
+            info: 'Compares each stock’s closing price to its OWN opening price today (ignores overnight gaps). High % means buyers stepped in intraday; low % means gaps got sold into the close.',
+          })}
+          ${ratioRow({
+            id: 'vol',
+            label: 'On Volume',
+            left: b.up_vol,
+            right: b.down_vol,
+            pct: b.up_vol_pct,
+            leftLbl: 'Up',
+            rightLbl: 'Dn',
+            expanded: state.openBreadthInfo === 'vol',
+            info: 'Stocks closing green vs red on above-average relative volume (rVol ≥ 1.05x). Shows where real conviction and institutional activity happened today. Note: uses free Alpaca IEX volume, so treat as a directional pulse rather than full consolidated exchange volume.',
+          })}
+          ${ratioRow({
+            id: 'm4',
+            label: '4% Movers',
+            left: b.up_4,
+            right: b.down_4,
+            pct: b.up_4_pct,
+            leftLbl: '+4%',
+            rightLbl: '-4%',
+            expanded: state.openBreadthInfo === 'm4',
+            info: 'Tracks explosive thrust — S&P 500 stocks gaining ≥ +4% vs falling ≤ -4% today (Stockbee-style breadth thrust). Sustained clusters of +4% movers often appear at the start of strong swing rallies.',
+          })}
+          ${ratioRow({
+            id: 'nhnl',
+            label: '52W Highs vs Lows (S&P)',
+            left: b.nh,
+            right: b.nl,
+            pct: b.nh_pct,
+            leftLbl: 'High',
+            rightLbl: 'Low',
+            expanded: state.openBreadthInfo === 'nhnl',
+            info: 'Strict 52-week breakout count: stocks whose intraday high broke above their prior 251 sessions’ high vs broke below their prior 251 sessions’ low. Scoped to 503 S&P 500 large-caps only — Deepvue scans ~6,000+ US stocks including small-caps, so raw counts will naturally differ.',
+          })}
         </div>
 
         ${

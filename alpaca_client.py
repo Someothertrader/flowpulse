@@ -291,7 +291,7 @@ def fetch_unusual_options_flow(underlyings, spot_map=None, min_print_premium=100
     exp_max_iso = (datetime.date.today() + datetime.timedelta(days=60)).isoformat()
 
     flagged = []
-    for sym in ordered[:32]:
+    for sym in ordered:
         is_major = sym.upper() in major_set
         spot = float(spot_map.get(sym) or 0)
         try:
@@ -423,5 +423,5 @@ def fetch_unusual_options_flow(underlyings, spot_map=None, min_print_premium=100
             continue
 
     flagged.sort(key=lambda x: -x["premium"])
-    # Keep up to 200 rows so Sweeps, Splits & Blocks across ETFs + Stocks all stay rich!
-    return flagged[:200]
+    # Keep up to 250 rows so Sweeps, Splits & Blocks across 45+ ETFs + Stocks all stay rich!
+    return flagged[:250]

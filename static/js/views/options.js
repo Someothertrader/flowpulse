@@ -75,6 +75,9 @@ function renderNetFlowChart(symbol, history, liveEntry) {
   const areaPath = `M ${xOf(0).toFixed(1)},${zeroY.toFixed(1)} L ${coords.join(' L ')} L ${xOf(pts.length - 1).toFixed(1)},${zeroY.toFixed(1)} Z`;
   const stroke = netPos ? '#22c55e' : '#ef4444';
   const fill = netPos ? 'rgba(34,197,94,0.14)' : 'rgba(239,68,68,0.14)';
+  const cP = Number(latest.call_prem || 0);
+  const pP = Number(latest.put_prem || 0);
+  const cW = Math.round((cP / Math.max(1, cP + pP)) * 100);
 
   return `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:10px;flex-wrap:wrap">
@@ -83,14 +86,16 @@ function renderNetFlowChart(symbol, history, liveEntry) {
           <span class="section-sub" style="font-size:10.5px">NET (${esc(symbol)}): </span>
           <strong class="num ${netPos ? 'pos' : 'neg'}" style="font-size:15px">${netPos ? '+' : ''}${fmtPrem(net)}</strong>
         </div>
-        <span class="num pos" style="font-size:11.5px">C ${fmtPrem(latest.call_prem)}</span>
-        <span class="num neg" style="font-size:11.5px">P ${fmtPrem(latest.put_prem)}</span>
+        <span class="num pos" style="font-size:11.5px">C ${fmtPrem(cP)} (${cW}%)</span>
+        <span class="num neg" style="font-size:11.5px">P ${fmtPrem(pP)} (${100 - cW}%)</span>
         <span class="section-sub num" style="font-size:11px">Vol C/P <strong>${latest.vol_cp_ratio ?? '—'}x</strong></span>
       </div>
       <span class="section-sub num" style="font-size:10.5px">${pts.length} snapshots · ${esc(pts[0].label_et)} → ${esc(pts[pts.length - 1].label_et)} ET</span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:128px;display:block;overflow:visible">
       <line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${W - padX}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3" stroke-width="1" />
+      <text x="${padX}" y="11" fill="#71717a" font-size="9.5" font-family="Inter, sans-serif">+${fmtPrem(maxAbs)}</text>
+      <text x="${padX}" y="${H - 3}" fill="#71717a" font-size="9.5" font-family="Inter, sans-serif">-${fmtPrem(maxAbs)}</text>
       <path d="${areaPath}" fill="${fill}" />
       <path d="${linePath}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
       <circle cx="${xOf(pts.length - 1).toFixed(1)}" cy="${yOf(vals[vals.length - 1]).toFixed(1)}" r="3.5" fill="${stroke}" />
@@ -238,6 +243,17 @@ export function renderOptionsView(data, state) {
     if (dteFilter === 'long') hots = hots.filter((r) => r.dte !== null && r.dte >= 46);
     if (search) hots = hots.filter((r) => r.symbol.includes(search));
 
+    if (sortBy === 'hits_desc') hots.sort((a, b) => Number(b.hit_count || 0) - Number(a.hit_count || 0) || Number(b.total_prem || 0) - Number(a.total_prem || 0));
+    else if (sortBy === 'hits_asc') hots.sort((a, b) => Number(a.hit_count || 0) - Number(b.hit_count || 0) || Number(a.total_prem || 0) - Number(b.total_prem || 0));
+    else if (sortBy === 'prem_asc') hots.sort((a, b) => Number(a.total_prem || 0) - Number(b.total_prem || 0));
+    else if (sortBy === 'otm') hots.sort((a, b) => Number(b.otm_pct || 0) - Number(a.otm_pct || 0));
+    else if (sortBy === 'date_desc') hots.sort((a, b) => String(b.latest_seen || '').localeCompare(String(a.latest_seen || '')));
+    else if (sortBy === 'date_asc') hots.sort((a, b) => String(a.latest_seen || '').localeCompare(String(b.latest_seen || '')));
+    else hots.sort((a, b) => Number(b.total_prem || 0) - Number(a.total_prem || 0));
+
+    const hitsArrow = sortBy === 'hits_desc' ? '↓' : sortBy === 'hits_asc' ? '↑' : '↕';
+    const hitsActive = sortBy.startsWith('hits_');
+
     const hotRows = hots.length
       ? hots
           .map((h) => {
@@ -277,10 +293,10 @@ export function renderOptionsView(data, state) {
       <table class="data-table">
         <thead>
           <tr>
-            <th style="padding-left:16px">Contract Heat</th>
+            <th class="th-sort ${hitsActive ? 'active' : ''}" data-opt-cycle="hits" style="padding-left:16px" title="Tap to cycle: Descending → Ascending → Default">Contract Heat <span class="sort-ind">${hitsArrow}</span></th>
             <th>Strike</th>
             <th>Expiry (DTE)</th>
-            <th>Total $</th>
+            <th class="th-sort ${premActive ? 'active' : ''}" data-opt-cycle="prem" title="Tap to cycle: Descending → Ascending → Default">Total $ <span class="sort-ind">${premArrow}</span></th>
             <th>Total Vol @ Avg</th>
             <th>Moneyness</th>
             <th>Verify</th>
@@ -293,6 +309,10 @@ export function renderOptionsView(data, state) {
     let tks = [...(opt.ticker_pulse || [])];
     if (scope === 'etfs') tks = tks.filter((r) => majorSet.has(r.symbol));
     if (scope === 'stocks') tks = tks.filter((r) => !majorSet.has(r.symbol));
+    if (filter === 'calls') tks = tks.filter((r) => Number(r.call_pct || 0) >= 55);
+    if (filter === 'puts') tks = tks.filter((r) => Number(r.call_pct || 0) <= 45);
+    if (filter === 'sweeps') tks = tks.filter((r) => Number(r.sweep_count || 0) > 0);
+    if (filter === 'whale') tks = tks.filter((r) => Number(r.whale_count || 0) > 0);
     if (search) tks = tks.filter((r) => r.symbol.includes(search));
 
     const tkRows = tks.length

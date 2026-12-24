@@ -235,9 +235,14 @@ MAJOR_OPT_ETFS = ["SPY", "QQQ", "IWM", "SMH", "CIBR"]
 
 # Focused leaders scanned for Unusual Options Flow (Major ETFs first so they are never truncated!)
 OPTIONS_SCAN_SYMBOLS = MAJOR_OPT_ETFS + [
-    "NVDA", "AVGO", "AMD", "MRVL", "CBRS", "TSM", "CRWD", "PANW", "NET", "OKTA",
-    "NBIS", "CRWV", "IREN", "MU", "STX", "WDC", "COHR", "LITE", "PLTR", "TSLA",
-    "META", "MSFT", "AMZN", "MSTR", "COIN", "RKLB", "CEG", "OKLO", "BE",
+    "NVDA", "AVGO", "AMD", "MRVL", "CBRS", "TSM", "INTC", "ARM",
+    "CRWD", "PANW", "NET", "OKTA", "PLTR",
+    "NBIS", "CRWV", "IREN", "HUT", "ALAB",
+    "MU", "STX", "WDC", "COHR", "LITE", "CRDO",
+    "AAPL", "MSFT", "META", "AMZN", "GOOGL", "TSLA",
+    "MSTR", "COIN", "HOOD",
+    "RKLB", "ASTS", "IONQ", "CEG", "OKLO", "BE",
+    "LLY", "NEM", "TLT", "XLF", "XLE",
 ]
 
 DEFAULT_INFLATION_CONFIG = {

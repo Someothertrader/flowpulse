@@ -501,7 +501,7 @@ def evaluate_ftd(symbol, bars):
 # Breadth & Momentum Breadth
 # ---------------------------------------------------------------------------
 
-def compute_breadth_item(bars):
+def compute_breadth_item(bars, symbol=None):
     """Lightweight breadth stats matching compute_metrics' exact EMA & 52W formulas."""
     if not bars or len(bars) < 2:
         return None
@@ -514,16 +514,23 @@ def compute_breadth_item(bars):
     chg_open = (last["close"] / last["open"] - 1.0) * 100.0
     avg_vol = sum(b["volume"] for b in bars[-21:-1]) / max(1, len(bars[-21:-1]))
     rvol = (last["volume"] / avg_vol) if avg_vol > 0 else 1.0
+    dollar_vol = last["close"] * max(avg_vol, last["volume"])
     e50 = last_ema(closes, 50)
     e200 = last_ema(closes, 200)
+    dist_50 = ((last["close"] / e50) - 1.0) * 100.0 if e50 else 0.0
+    dist_200 = ((last["close"] / e200) - 1.0) * 100.0 if e200 else 0.0
     # Strict true 52-week breakout highs/lows (vs prior 251 sessions, matching Deepvue's definition)
     prior_window = bars[-252:-1] if len(bars) >= 2 else bars[-252:]
     high_252 = max(b["high"] for b in prior_window)
     low_252 = min(b["low"] for b in prior_window)
     return {
+        "symbol": (symbol or "").upper(),
         "chg_1d": chg_1d,
         "chg_open": chg_open,
         "rvol": rvol,
+        "dollar_vol": dollar_vol,
+        "dist_50": dist_50,
+        "dist_200": dist_200,
         "above_50": bool(e50 and last["close"] >= e50),
         "above_200": bool(e200 and last["close"] >= e200),
         "near_nh": last["high"] > high_252,
@@ -567,10 +574,61 @@ def compute_breadth(stock_metrics, override=None, universe_label=None):
     def pct(a, b):
         return round((a / (a + b)) * 100.0) if (a + b) > 0 else 50
 
+    def _top5(items, key_fn, val_fn):
+        valid = [x for x in items if x.get("symbol")]
+        valid.sort(key=key_fn, reverse=True)
+        return [{"symbol": x["symbol"], "val": round(val_fn(x), 2)} for x in valid[:5]]
+
+    samples = {
+        "ema50": {
+            "pos_lbl": "Above 50 EMA",
+            "neg_lbl": "Below 50 EMA",
+            "pos": _top5([m for m in stock_metrics if m.get("above_50")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("dist_50", 0)),
+            "neg": _top5([m for m in stock_metrics if not m.get("above_50")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("dist_50", 0)),
+        },
+        "ema200": {
+            "pos_lbl": "Above 200 EMA",
+            "neg_lbl": "Below 200 EMA",
+            "pos": _top5([m for m in stock_metrics if m.get("above_200")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("dist_200", 0)),
+            "neg": _top5([m for m in stock_metrics if not m.get("above_200")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("dist_200", 0)),
+        },
+        "adv": {
+            "pos_lbl": "Top Advancers",
+            "neg_lbl": "Top Decliners",
+            "pos": _top5([m for m in stock_metrics if m.get("chg_1d", 0) >= 0], lambda x: x.get("chg_1d", 0), lambda x: x.get("chg_1d", 0)),
+            "neg": _top5([m for m in stock_metrics if m.get("chg_1d", 0) < 0], lambda x: -x.get("chg_1d", 0), lambda x: x.get("chg_1d", 0)),
+        },
+        "open": {
+            "pos_lbl": "Up From Open",
+            "neg_lbl": "Down From Open",
+            "pos": _top5([m for m in stock_metrics if m.get("chg_open", 0) >= 0], lambda x: x.get("chg_open", 0), lambda x: x.get("chg_open", 0)),
+            "neg": _top5([m for m in stock_metrics if m.get("chg_open", 0) < 0], lambda x: -x.get("chg_open", 0), lambda x: x.get("chg_open", 0)),
+        },
+        "vol": {
+            "pos_lbl": "Up on Vol",
+            "neg_lbl": "Down on Vol",
+            "pos": _top5([m for m in stock_metrics if m.get("rvol", 1) >= 1.05 and m.get("chg_1d", 0) >= 0], lambda x: x.get("dollar_vol", 0), lambda x: x.get("chg_1d", 0)),
+            "neg": _top5([m for m in stock_metrics if m.get("rvol", 1) >= 1.05 and m.get("chg_1d", 0) < 0], lambda x: x.get("dollar_vol", 0), lambda x: x.get("chg_1d", 0)),
+        },
+        "m4": {
+            "pos_lbl": "+4% Movers",
+            "neg_lbl": "-4% Movers",
+            "pos": _top5([m for m in stock_metrics if m.get("chg_1d", 0) >= 4.0], lambda x: x.get("chg_1d", 0), lambda x: x.get("chg_1d", 0)),
+            "neg": _top5([m for m in stock_metrics if m.get("chg_1d", 0) <= -4.0], lambda x: -x.get("chg_1d", 0), lambda x: x.get("chg_1d", 0)),
+        },
+        "nhnl": {
+            "pos_lbl": "52W Highs",
+            "neg_lbl": "52W Lows",
+            "pos": _top5([m for m in stock_metrics if m.get("near_nh")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("chg_1d", 0)),
+            "neg": _top5([m for m in stock_metrics if m.get("near_nl")], lambda x: x.get("dollar_vol", 0), lambda x: x.get("chg_1d", 0)),
+        },
+    }
+
     out = {
         "source": "universe",
         "universe_label": universe_label,
         "universe_size": len(stock_metrics),
+        "samples": samples,
         "nh": nh,
         "nl": nl,
         "nh_pct": pct(nh, nl),
@@ -1852,7 +1910,7 @@ def build_dashboard_payload():
     sp500_breadth_items = []
     if SP500_SYMBOLS:
         for s in SP500_SYMBOLS:
-            item_b = compute_breadth_item(bars_map.get(s))
+            item_b = compute_breadth_item(bars_map.get(s), symbol=s)
             if item_b:
                 sp500_breadth_items.append(item_b)
     if len(sp500_breadth_items) >= 350:
